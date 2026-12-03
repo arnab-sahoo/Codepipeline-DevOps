@@ -1,12 +1,41 @@
-# React + Vite
+# Containerized React + Vite App for AWS CodePipeline & ECR
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A React + Vite frontend containerized with a multi-stage Docker + Nginx build and configured for automated Amazon ECR image builds via AWS CodeBuild (`buildspec.yml`).
 
-Currently, two official plugins are available:
+## Pipeline Flow
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```mermaid
+flowchart LR
+    Code[React + Vite Source] --> Build[CodeBuild: buildspec.yml]
+    Build --> Docker[Multi-Stage Docker Build: node:22-alpine -> nginx:1.17.1-alpine]
+    Docker --> ECR[Push Image to Amazon ECR]
+    ECR --> Artifact[Generate imagedefinitions.json]
+```
 
-## Expanding the ESLint configuration
+## Key Features
+- **Multi-Stage `Dockerfile`**: Builds static assets in `node:22-alpine` and serves them through lightweight `nginx:1.17.1-alpine` using a custom `nginx.conf`.
+- **AWS CodeBuild Integration (`buildspec.yml`)**: Authenticates with Amazon ECR, builds and tags the Docker image, pushes to ECR, and outputs `imagedefinitions.json` for downstream deployment stages.
+- **IAM Policy (`policy.json`)**: Included permission policy reference for pipeline execution.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Repository Structure
+```text
+├── src/             # React application source
+├── public/          # Static assets
+├── Dockerfile       # Multi-stage Node -> Nginx container build
+├── nginx.conf       # Production Nginx server configuration
+├── buildspec.yml    # AWS CodeBuild -> Amazon ECR pipeline spec
+├── policy.json      # IAM policy definition
+└── package.json     # Vite + React dependencies
+```
+
+## Run Locally
+
+```bash
+# Development server
+npm install
+npm run dev
+
+# Production container
+docker build -t codepipeline-devops .
+docker run -p 8080:80 codepipeline-devops
+```
